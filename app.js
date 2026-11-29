@@ -615,11 +615,39 @@ function setupProtSearch() {
 }
 
 // ------------------------------ DOCUMENTS --------------------------------
+let docsPopupRef = null;
+
 function openDocsPowerApp() {
-    // window.location.href = DOCS_POWERAPP_URL;
-    // If you prefer opening the Power App in a new tab instead, swap the line above with:
+    const isIOSStandalone = ('standalone' in window.navigator) && window.navigator.standalone === true;
+    const isStandalonePWA = window.matchMedia('(display-mode: standalone)').matches || isIOSStandalone;
+
+    if (isIOSStandalone) {
+        // Avoids the blank in-app Safari sheet on iOS Home Screen PWAs
+        window.open(DOCS_POWERAPP_URL, '_top');
+        return;
+    }
+
+    if (isStandalonePWA) {
+        // Keep a window reference on Android PWAs so the blank redirect tab can close on return
+        docsPopupRef = window.open(DOCS_POWERAPP_URL, '_blank');
+        return;
+    }
+
+    // Standard desktop / mobile browser tab
     window.open(DOCS_POWERAPP_URL, '_blank', 'noopener,noreferrer');
 }
+
+// Close any leftover blank redirect tab when returning to an installed Android PWA
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && docsPopupRef && !docsPopupRef.closed) {
+        try {
+            docsPopupRef.close();
+        } catch (e) {
+            // Ignore cross-origin close restrictions
+        }
+        docsPopupRef = null;
+    }
+});
 
 // ------------------------------ SHIFT ROTA -------------------------------
 function renderRota() {
