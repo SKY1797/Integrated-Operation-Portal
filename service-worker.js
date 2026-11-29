@@ -8,7 +8,6 @@ const urlsToCache = [
     './app.js',
     './data-electrical.js',
     './data-protection.js',
-    './data-employee.js',
     './manifest.json',
     './icon-192.png',
     './icon-512.png',
