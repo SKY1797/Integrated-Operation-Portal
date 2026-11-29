@@ -2,7 +2,6 @@
 let appState = {
     module: 'LOGIN', // Start at LOGIN instead of HOME
     isAuthenticated: false, // New authentication flag
-    docsPath: [],
     protectionArea: null,
     protectionEquip: null,
     electricalUnit: null
@@ -12,12 +11,12 @@ let appState = {
 const elecData = typeof electricalData !== 'undefined' ? electricalData : {};
 const protData = typeof protectionData !== 'undefined' ? protectionData : {};
 
-// DYNAMIC DOCS DATA
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwihfjnqOQdiBEoD3D-8RCBAM60sa0hXaQbn_0tZM_mVXrofR7XGXvmegxcDkQ4AQgh/exec';
-const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwaMisE_kwAetOghpLBMoHW-cvPXO37jHugpiZgb5k0txa2cE7lGlxyIIAJnyhbhoYL/exec'; // For employee log-in check
-let docData = [];
-let isDocsLoading = false;
-let docsError = null;
+// For employee log-in check
+const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxXWpzssxXDkF40p-VNRWVPE85g4WoSw12e0dS2D7_MdfVM6qsOfHlz-dJEmif01TlB/exec';
+
+// OPERATION DOCUMENTS POWER APP URL
+const DOCS_POWERAPP_URL = 'https://apps.powerapps.com/play/e/default-2c631f90-6a65-4bb3-a626-c0f6f5790a9a/a/5fe219d4-7306-4828-866a-2a69bce13f63?tenantId=2c631f90-6a65-4bb3-a626-c0f6f5790a9a&hint=ca60cad3-ee40-468a-80d2-a3a30d2ffa37&sourcetime=1795866661134';
+
 
 // Modern SVG Icons
 const iconArrowRight = `<svg class="card-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>`;
@@ -25,11 +24,9 @@ const iconElec = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" st
 const iconFactory = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16h.01"/><path d="M16 16h.01"/><path d="M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M8 16h.01"/></svg>`;
 const iconProt = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`;
 const iconDocs = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>`;
-const iconFolder = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
 const iconBack = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>`;
 const searchBtn = `<button class="search-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>`;
 const iconHome = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>`;
-const iconFile = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`;
 const iconBoiler = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/></svg>`;
 const iconTurbine = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/></svg>`;
 const iconFGD = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>`;
@@ -43,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check for an existing saved login session
     const savedUser = localStorage.getItem('opsPortalUser');
-    if (savedUser) { 
+    if (savedUser) {
         appState.isAuthenticated = true;
         appState.module = 'HOME';
     } else {
@@ -51,47 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
         appState.module = 'LOGIN';
     }
 
-    initDocsData(); // Background fetch on launch
     renderApp();
 });
-
-// --------------------------------- Dynamic Data Initialization ---------------------------------
-async function initDocsData() {
-    // 1. Check Cache for instant load
-    const cachedData = localStorage.getItem('opsPortalDocsData');
-    if (cachedData) {
-        try {
-            docData = JSON.parse(cachedData);
-            if (appState.module === 'DOCS') renderApp(); // Re-render if already on docs
-        } catch (e) {
-            console.error("Cache parsing error", e);
-        }
-    } else {
-        isDocsLoading = true;
-        if (appState.module === 'DOCS') renderApp(); // Show loading if no cache
-    }
-
-    // 2. Fetch fresh from Google Apps Script
-    try {
-        const response = await fetch(SCRIPT_URL);
-        const rawText = await response.text();
-        const freshData = JSON.parse(rawText);
-
-        if (freshData.error) {
-            docsError = freshData.error;
-        } else {
-            localStorage.setItem('opsPortalDocsData', rawText); // Save for next time
-            docData = freshData;
-            docsError = null;
-        }
-    } catch (error) {
-        console.error("Network fetch failed.", error);
-        docsError = "Network error. Showing cached data if available.";
-    } finally {
-        isDocsLoading = false;
-        if (appState.module === 'DOCS') renderApp(); // Render with updated data silently
-    }
-}
 
 // --------------------------------- State & Routing ---------------------------------
 function updateState(newState, pushHistory = true) {
@@ -106,7 +64,7 @@ function handlePopState(event) {
     if (event.state) {
         appState = event.state;
     } else {
-        appState = { module: 'HOME', docsPath: [], protectionArea: null, protectionEquip: null, electricalUnit: null };
+        appState = { module: 'HOME', protectionArea: null, protectionEquip: null, electricalUnit: null };
     }
     renderApp();
 }
@@ -130,26 +88,22 @@ function updateHeader() {
         if (appState.module === 'ELECTRICAL' && appState.electricalUnit) backAction = "updateState({electricalUnit: null})";
         if (appState.module === 'PROTECTION' && appState.protectionArea && !appState.protectionEquip) backAction = "updateState({protectionArea: null})";
         if (appState.module === 'PROTECTION' && appState.protectionEquip) backAction = "updateState({protectionEquip: null})";
-        if (appState.module === 'DOCS' && appState.docsPath.length > 0) backAction = "docsGoBack()";
         if (appState.module === 'ROTA') backAction = "updateState({module: 'HOME'})";
         if (appState.module === 'OBSERVATION') backAction = "updateState({module: 'HOME'})";
 
-        const homeAction = "updateState({module: 'HOME', docsPath: [], protectionArea: null, protectionEquip: null, electricalUnit: null})";
+        const homeAction = "updateState({module: 'HOME', protectionArea: null, protectionEquip: null, electricalUnit: null})";
 
         let moduleBtnHTML = "";
 
         if (appState.module === 'ELECTRICAL') {
             const moduleAction = "updateState({module: 'ELECTRICAL', electricalUnit: null})";
             moduleBtnHTML = `<button class="nav-pill-btn" onclick="${moduleAction}">${iconElec} <span class="nav-text">Electrical Supply</span></button>`;
-        } else if (appState.module === 'OBSERVATION') { // Add this block
+        } else if (appState.module === 'OBSERVATION') {
             const moduleAction = "updateState({module: 'OBSERVATION'})";
             moduleBtnHTML = `<button class="nav-pill-btn" onclick="${moduleAction}">${iconWalkdown} <span class="nav-text">Walkdown Register</span></button>`;
         } else if (appState.module === 'PROTECTION') {
             const moduleAction = "updateState({module: 'PROTECTION', protectionArea: null, protectionEquip: null})";
             moduleBtnHTML = `<button class="nav-pill-btn" onclick="${moduleAction}">${iconProt} <span class="nav-text">Equipment Protection</span></button>`;
-        } else if (appState.module === 'DOCS') {
-            const moduleAction = "updateState({module: 'DOCS', docsPath: []})";
-            moduleBtnHTML = `<button class="nav-pill-btn" onclick="${moduleAction}">${iconDocs} <span class="nav-text">Operation Documents</span></button>`;
         } else if (appState.module === 'ROTA') {
             const moduleAction = "updateState({module: 'ROTA'})";
             moduleBtnHTML = `<button class="nav-pill-btn" onclick="${moduleAction}">${iconCalendar} <span class="nav-text">Shift Rota</span></button>`;
@@ -181,7 +135,7 @@ function renderApp() {
         case 'HOME': container.innerHTML = renderHome(); break;
         case 'ELECTRICAL': container.innerHTML = renderElectrical(); setupElecSearch(); break;
         case 'PROTECTION': container.innerHTML = renderProtection(); setupProtSearch(); break;
-        case 'DOCS': container.innerHTML = renderDocs(); setupDocsSearch(); break;
+        // case 'DOCS': container.innerHTML = renderDocs(); break;
         case 'ROTA': container.innerHTML = renderRota(); new CalendarApp(); break;
         case 'OBSERVATION': container.innerHTML = renderObservation(); break;
     }
@@ -216,7 +170,7 @@ function renderHome() {
                 </div>
                 <div class="card-desc" style="margin-top:0;">Browse protection logic for Boiler, Turbine, Offsite and FGD area equipments</div>
             </button>
-            <button class="ui-card" style="flex-direction: column; align-items: normal;" onclick="updateState({module: 'DOCS', docsPath: []})">
+            <button class="ui-card" style="flex-direction: column; align-items: normal;" onclick="openDocsPowerApp()">
                 <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
                     <div class="card-icon-box" style="background: color-mix(in srgb, var(--module-docs) 15%, var(--card)); color: var(--module-docs); flex-shrink: 0; width: 2.5rem; height: 2.5rem;">${iconDocs}</div>
                     <div style="display: flex; flex-direction: column;">
@@ -324,7 +278,7 @@ window.verifyEmpId = async function () {
         if (result.exists) {
             tempEmpId = idInput;
             document.getElementById('login-step-1').style.display = 'none';
-            
+
             if (result.needsReset) {
                 // Route to Set Password screen
                 document.getElementById('login-step-3').style.display = 'block';
@@ -445,7 +399,6 @@ window.logoutUser = function () {
     updateState({
         module: 'LOGIN',
         isAuthenticated: false,
-        docsPath: [],
         protectionArea: null,
         protectionEquip: null,
         electricalUnit: null
@@ -663,182 +616,10 @@ function setupProtSearch() {
 }
 
 // ------------------------------ DOCUMENTS --------------------------------
-function formatName(n) { return n.replace(/\.[^/.]+$/, ""); }
-
-function renderDocs() {
-    // 1. Loading State Check (Only shown if completely empty)
-    if (isDocsLoading && docData.length === 0) {
-        return `
-            <div class="page-head">
-                <h2 class="page-title font-mono">Operation Documents</h2>
-                <p class="page-subtitle">Looking for new updates...</p>
-            </div>
-            <div style="text-align:center; padding: 4rem 1rem; color: var(--muted-foreground);">
-                <div style="margin-bottom: 1rem;">
-                    <svg class="spin-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
-                </div>
-                Syncing updates please wait for a moment...
-            </div>
-        `;
-    }
-
-    // 2. Error State Check
-    if (docsError && docData.length === 0) {
-        return `
-            <div class="page-head">
-                <h2 class="page-title font-mono">Operation Documents</h2>
-                <p class="page-subtitle text-muted">Sync Failed</p>
-            </div>
-            <div style="text-align:center; color: var(--module-electrical); padding: 2rem;">
-                <strong>Connection Error:</strong> ${docsError}
-            </div>
-        `;
-    }
-
-    // 3. Normal Render
-    const currentStr = appState.docsPath.join('/');
-    const isRoot = appState.docsPath.length === 0;
-
-    let subF = new Set();
-    let files = [];
-
-    if (isRoot) {
-        docData.forEach(d => { if (d.path.length > 0) subF.add(d.path[0]); });
-    } else {
-        docData.forEach(d => {
-            const pStr = d.path.join('/');
-            if (pStr.startsWith(currentStr + '/') && d.path.length > appState.docsPath.length) {
-                subF.add(d.path[appState.docsPath.length]);
-            } else if (pStr === currentStr) {
-                files.push(d);
-            }
-        });
-    }
-
-    let headText = isRoot ? 'Operation Documents' : appState.docsPath[appState.docsPath.length - 1];
-
-    let breadcrumbHTML = '';
-    if (!isRoot) {
-        let pathLinks = `<span style="cursor:pointer; color:var(--muted-foreground); transition:color 0.2s;" onmouseover="this.style.color='var(--foreground)'" onmouseout="this.style.color='var(--muted-foreground)'" onclick="updateState({docsPath: []})">Library</span>`;
-        let curPathArr = [];
-        appState.docsPath.forEach((part, idx) => {
-            curPathArr.push(part);
-            let pStr = JSON.stringify(curPathArr).replace(/"/g, "&quot;");
-            if (idx === appState.docsPath.length - 1) {
-                pathLinks += ` <span style="color:var(--muted-foreground); margin:0 0.3rem;">/</span> <span style="color:var(--muted-foreground);">${part}</span>`;
-            } else {
-                pathLinks += ` <span style="color:var(--muted-foreground); margin:0 0.3rem;">/</span> <span style="cursor:pointer; color:var(--muted-foreground); transition:color 0.2s;" onmouseover="this.style.color='var(--foreground)'" onmouseout="this.style.color='var(--muted-foreground)'" onclick='updateState({docsPath: ${pStr}})'>${part}</span>`;
-            }
-        });
-        breadcrumbHTML = `<div class="page-subtitle">${pathLinks}</div>`;
-    }
-
-    let searchHTML = isRoot ? `
-        <div class="search-wrapper">
-            ${searchBtn}
-            <input type="text" id="docsSearchInput" class="ui-input" placeholder="Search for any document in library..." autocomplete="off">
-            <div id="docsDropdown" class="search-dropdown"></div>
-        </div>
-    ` : '';
-
-    let content = '';
-    [...subF].sort().forEach(folder => {
-        content += `
-            <button class="ui-card" style="padding: 1rem;" onclick="docsNavigate('${folder}')">
-                <div style="display:flex; align-items:center; gap:0.9rem;">
-                    <div class="card-icon-box" style="width: 2.25rem; height: 2.25rem; flex-shrink: 0;">${iconFolder}</div>
-                    <span class="card-title font-mono" style="text-align:left;">${folder}</span>
-                </div>
-            </button>
-        `;
-    });
-
-    files.forEach(f => {
-        const url = `https://drive.google.com/file/d/${f.id}/preview`;
-        const cn = formatName(f.name).replace(/'/g, "\\'");
-        content += `
-            <button class="ui-card" style="padding: 0.8rem;" onclick="openDocument('${url}', '${cn}')">
-                <div style="display:flex; align-items:center; gap:0.6rem;">
-                    <div class="card-icon-box" style="width: 1.65rem; height: 1.65rem; flex-shrink: 0; background: white; box-shadow: none;">${iconFile}</div>
-                    <span class="card-title font-mono" style="font-size:1rem; text-align: left;">${formatName(f.name)}</span>
-                </div>
-            </button>
-        `;
-    });
-
-    if (!subF.size && !files.length) {
-        content = '<div class="text-muted">No item in this library</div>';
-    }
-
-    return `
-        <div class="top-bar">
-            <div class="page-head">
-                <h2 class="page-title font-mono">${headText}</h2>
-                ${breadcrumbHTML}
-                ${isRoot ? '<p class="page-subtitle">Search globally or select a folder</p>' : ''}
-            </div>
-            ${searchHTML}
-        </div>
-        <div class="item-grid">
-            ${content}
-        </div>
-    `;
-}
-
-function setupDocsSearch() {
-    const input = document.getElementById('docsSearchInput');
-    const drop = document.getElementById('docsDropdown');
-    if (!input) return;
-
-    input.addEventListener('input', e => {
-        const words = e.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-        if (!words.length) { drop.style.display = 'none'; return; }
-
-        const matches = docData.filter(d => words.every(w => d.name.toLowerCase().includes(w))).slice(0, 30);
-        if (matches.length > 0) {
-            drop.innerHTML = matches.map(d => {
-                const u = `https://drive.google.com/file/d/${d.id}/preview`;
-                const n = formatName(d.name).replace(/'/g, "\\'");
-                return `
-                    <div class="search-drop-item" onclick="openDocument('${u}', '${n}')">
-                        <div class="sdi-main">${formatName(d.name)}</div>
-                        <div class="sdi-sub">Path: ${d.path.join(' / ')}</div>
-                    </div>
-                `;
-            }).join('');
-        } else {
-            drop.innerHTML = '<div class="search-drop-item text-muted text-center" style="cursor:default">No match in this library</div>';
-        }
-        drop.style.display = 'block';
-    });
-
-    document.addEventListener('click', e => {
-        if (!input.contains(e.target) && !drop.contains(e.target)) drop.style.display = 'none';
-    });
-}
-
-function docsNavigate(folder) { updateState({ docsPath: [...appState.docsPath, folder] }); }
-function docsGoBack() { const np = [...appState.docsPath]; np.pop(); updateState({ docsPath: np }); }
-
-function openDocument(url, title) {
-    document.getElementById('modalTitle').innerText = title;
-    document.getElementById('docViewer').src = url;
-    document.getElementById('docModal').style.display = 'block';
-    document.body.style.overflow = 'hidden';
-
-    // Allow pinch-zoom inside the iframe by unlocking the parent viewport
-    let viewportMeta = document.querySelector('meta[name="viewport"]');
-    if (viewportMeta) viewportMeta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes");
-}
-
-function closeDocument() {
-    document.getElementById('docModal').style.display = 'none';
-    document.getElementById('docViewer').src = '';
-    document.body.style.overflow = 'auto';
-
-    // Lock the viewport again when returning to the app shell
-    let viewportMeta = document.querySelector('meta[name="viewport"]');
-    if (viewportMeta) viewportMeta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no");
+function openDocsPowerApp() {
+    window.location.href = DOCS_POWERAPP_URL;
+    // If you prefer opening the Power App in a new tab instead, swap the line above with:
+    // window.open(DOCS_POWERAPP_URL, '_blank', 'noopener,noreferrer');
 }
 
 // ------------------------------ SHIFT ROTA -------------------------------
