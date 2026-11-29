@@ -617,9 +617,9 @@ function setupProtSearch() {
 
 // ------------------------------ DOCUMENTS --------------------------------
 function openDocsPowerApp() {
-    window.location.href = DOCS_POWERAPP_URL;
+    // window.location.href = DOCS_POWERAPP_URL;
     // If you prefer opening the Power App in a new tab instead, swap the line above with:
-    // window.open(DOCS_POWERAPP_URL, '_blank', 'noopener,noreferrer');
+    window.open(DOCS_POWERAPP_URL, '_blank', 'noopener,noreferrer');
 }
 
 // ------------------------------ SHIFT ROTA -------------------------------
