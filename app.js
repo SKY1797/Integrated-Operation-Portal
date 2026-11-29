@@ -47,7 +47,6 @@ document.addEventListener('DOMContentLoaded', () => {
         appState.isAuthenticated = false;
         appState.module = 'LOGIN';
     }
-
     renderApp();
 });
 
