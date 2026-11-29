@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Operation-portal-deployed-v004';
+const CACHE_NAME = 'Operation-portal-deployed-v005';
 
 // Cache all essential shell files and the modular data files
 const urlsToCache = [
