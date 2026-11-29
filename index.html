@@ -26,7 +26,7 @@
     <header class="app-header">
         <div class="header-inner">
             <button class="brand-btn"
-                onclick="updateState({ module: 'HOME', docsPath: [], protectionArea: null, protectionEquip: null, electricalUnit: null })"
+                onclick="updateState({ module: 'HOME', protectionArea: null, protectionEquip: null, electricalUnit: null })"
                 title="Go to Home">
                 <div class="brand-icon">
                     <img src="icon-header.png" alt="Brand Logo" class="brand-img">
@@ -51,7 +51,7 @@
     <footer class="app-footer">
         <div class="footer-inner text-muted">
             <span class="footer-item font-mono">
-                <img src="developer-iocn.png" alt="Developer" class="footer-icon">
+                <img src="developer-icon.png" alt="Developer" class="footer-icon">
                 Developed by Akash Kantaria
             </span>
             <span class="footer-separator">•</span>
@@ -62,29 +62,9 @@
         </div>
     </footer>
 
-    <!-- Document Viewer Modal -->
-    <div id="docModal" class="modal-layer">
-        <div class="modal-window">
-            <div class="modal-head">
-                <span class="modal-title font-mono" id="modalTitle">Document Viewer</span>
-                <button class="modal-close" onclick="closeDocument()" aria-label="Close">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <iframe id="docViewer" src=""></iframe>
-            </div>
-        </div>
-    </div>
-
     <!-- Data dependencies -->
     <script src="data-electrical.js"></script>
     <script src="data-protection.js"></script>
-    <!-- <script src="data-docs.js"></script> -->
 
     <!-- Application Logic -->
     <script src="app.js"></script>
