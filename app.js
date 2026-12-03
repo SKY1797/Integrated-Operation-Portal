@@ -615,39 +615,30 @@ function setupProtSearch() {
 }
 
 // ------------------------------ DOCUMENTS --------------------------------
-let docsPopupRef = null;
-
 function openDocsPowerApp() {
     const isIOSStandalone = ('standalone' in window.navigator) && window.navigator.standalone === true;
+    const isAndroid = /Android/i.test(navigator.userAgent);
     const isStandalonePWA = window.matchMedia('(display-mode: standalone)').matches || isIOSStandalone;
 
+    // 1. iOS Home Screen PWA (unchanged - working)
     if (isIOSStandalone) {
-        // Avoids the blank in-app Safari sheet on iOS Home Screen PWAs
         window.open(DOCS_POWERAPP_URL, '_top');
         return;
     }
 
-    if (isStandalonePWA) {
-        // Keep a window reference on Android PWAs so the blank redirect tab can close on return
-        docsPopupRef = window.open(DOCS_POWERAPP_URL, '_blank');
+    // 2. Android Home Screen PWA: open Power Apps directly without a Custom Tab
+    if (isAndroid && isStandalonePWA) {
+        const urlWithoutProtocol = DOCS_POWERAPP_URL.replace(/^https?:\/\//i, '');
+        const fallbackUrl = encodeURIComponent(DOCS_POWERAPP_URL);
+        const intentUrl = `intent://${urlWithoutProtocol}#Intent;scheme=https;package=com.microsoft.msapps;S.browser_fallback_url=${fallbackUrl};end`;
+
+        window.location.href = intentUrl;
         return;
     }
 
-    // Standard desktop / mobile browser tab
+    // 3. Desktop & regular browser tabs
     window.open(DOCS_POWERAPP_URL, '_blank', 'noopener,noreferrer');
 }
-
-// Close any leftover blank redirect tab when returning to an installed Android PWA
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && docsPopupRef && !docsPopupRef.closed) {
-        try {
-            docsPopupRef.close();
-        } catch (e) {
-            // Ignore cross-origin close restrictions
-        }
-        docsPopupRef = null;
-    }
-});
 
 // ------------------------------ SHIFT ROTA -------------------------------
 function renderRota() {
