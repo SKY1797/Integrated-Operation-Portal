@@ -35,36 +35,100 @@ const iconCalendar = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none
 const iconWalkdown = `<svg width="25" height="25" viewBox="0 0 25 25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="5" r="1"/><path d="M15 20L14 17L11 14M11 14L12 9M11 14L8 20M12 9L15 12L17 13M12 9L9 11L8 14"/></svg>`;
 const iconLogout = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 12L17 12"/><path d="M14.5 9L17 12"/><path d="M14.5 15L17 12"/><path d="M17 17C17 19.2091 15.2091 20 13 20H10C7.79086 20 6 18.2091 6 16V8C6 5.79086 7.79086 4 10 4H13C15.2091 4 17 4.79086 17 7"/></svg>`;
 
+function getDefaultState(moduleName = 'HOME') {
+    return {
+        module: moduleName,
+        protectionArea: null,
+        protectionEquip: null,
+        electricalUnit: null
+    };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate', handlePopState);
 
     // Check for an existing saved login session
-    const savedUser = localStorage.getItem('opsPortalUser');
-    if (savedUser) {
-        appState.isAuthenticated = true;
-        appState.module = 'HOME';
+    const isLoggedIn = Boolean(localStorage.getItem('opsPortalUser'));
+    if (isLoggedIn) {
+        appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+        // Anchor HOME as base entry + push active HOME so native Back stays on HOME
+        history.replaceState({ ...getDefaultState('HOME'), isHomeBase: true }, '', '');
+        history.pushState(getDefaultState('HOME'), '', '');
     } else {
-        appState.isAuthenticated = false;
-        appState.module = 'LOGIN';
+        appState = { ...getDefaultState('LOGIN'), isAuthenticated: false };
+        history.replaceState(getDefaultState('LOGIN'), '', '');
     }
     renderApp();
 });
 
 // --------------------------------- State & Routing ---------------------------------
 function updateState(newState, pushHistory = true) {
-    appState = { ...appState, ...newState };
+    const isLoggedIn = Boolean(localStorage.getItem('opsPortalUser'));
+
+    // Prevent logged-out clicks (e.g., header logo) from pushing protected states
+    if (!isLoggedIn) {
+        appState = { ...getDefaultState('LOGIN'), isAuthenticated: false };
+        history.replaceState(getDefaultState('LOGIN'), '', '');
+        renderApp();
+        return;
+    }
+
+    // Returning to HOME via in-app Back or header logo: reset paths & wipe Forward history
+    if (newState.module === 'HOME') {
+        const alreadyHome = appState.module === 'HOME';
+        appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+
+        if (alreadyHome) {
+            history.replaceState(getDefaultState('HOME'), '', '');
+        } else {
+            history.pushState(getDefaultState('HOME'), '', '');
+        }
+        renderApp();
+        return;
+    }
+
+    appState = { ...appState, ...newState, isAuthenticated: true };
+
+    // Strip isAuthenticated so old history entries can never spoof a logged-in session
+    const { isAuthenticated, ...historySnapshot } = appState;
+
     if (pushHistory) {
-        history.pushState(appState, '', '');
+        history.pushState(historySnapshot, '', '');
+    } else {
+        history.replaceState(historySnapshot, '', '');
     }
     renderApp();
 }
 
 function handlePopState(event) {
-    if (event.state) {
-        appState = event.state;
-    } else {
-        appState = { module: 'HOME', protectionArea: null, protectionEquip: null, electricalUnit: null };
+    const isLoggedIn = Boolean(localStorage.getItem('opsPortalUser'));
+
+    // 1. LOGGED OUT: Block both Back and Forward from reopening protected screens
+    if (!isLoggedIn) {
+        appState = { ...getDefaultState('LOGIN'), isAuthenticated: false };
+        history.pushState(getDefaultState('LOGIN'), '', '');
+        renderApp();
+        return;
     }
+
+    // 2. ALREADY ON HOME: Ignore native Back and Forward completely without re-rendering
+    if (appState.module === 'HOME') {
+        appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+        history.pushState(getDefaultState('HOME'), '', '');
+        return;
+    }
+
+    // 3. JUST ARRIVED AT HOME (from any module via native Back):
+    // Reset all module paths and push a fresh HOME entry to wipe Forward history immediately
+    if (!event.state || event.state.module === 'LOGIN' || event.state.module === 'HOME' || event.state.isHomeBase) {
+        appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+        history.pushState(getDefaultState('HOME'), '', '');
+        renderApp();
+        return;
+    }
+
+    // 4. Normal Back/Forward navigation inside modules while logged in
+    appState = { ...getDefaultState('HOME'), ...event.state, isAuthenticated: true };
     renderApp();
 }
 
@@ -119,24 +183,33 @@ function updateHeader() {
 }
 
 function renderApp() {
+    const isLoggedIn = Boolean(localStorage.getItem('opsPortalUser'));
+    appState.isAuthenticated = isLoggedIn;
+
+    // Route guard: Enforce auth state against localStorage before updating UI
+    if (!isLoggedIn && appState.module !== 'LOGIN') {
+        appState = { ...getDefaultState('LOGIN'), isAuthenticated: false };
+        history.replaceState(getDefaultState('LOGIN'), '', '');
+    } else if (isLoggedIn && appState.module === 'LOGIN') {
+        appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+        history.replaceState({ ...getDefaultState('HOME'), isHomeBase: true }, '', '');
+        history.pushState(getDefaultState('HOME'), '', '');
+    }
+
     updateHeader();
     const container = document.getElementById('app-container');
     window.scrollTo({ top: 0, behavior: 'instant' });
-
-    // Route guard: Force login if not authenticated
-    if (!appState.isAuthenticated && appState.module !== 'LOGIN') {
-        updateState({ module: 'LOGIN' }, false);
-        return;
-    }
 
     switch (appState.module) {
         case 'LOGIN': container.innerHTML = renderLogin(); break;
         case 'HOME': container.innerHTML = renderHome(); break;
         case 'ELECTRICAL': container.innerHTML = renderElectrical(); setupElecSearch(); break;
         case 'PROTECTION': container.innerHTML = renderProtection(); setupProtSearch(); break;
-        // case 'DOCS': container.innerHTML = renderDocs(); break;
+        //case 'DOCS': container.innerHTML = renderDocs(); break;
         case 'ROTA': container.innerHTML = renderRota(); new CalendarApp(); break;
         case 'OBSERVATION': container.innerHTML = renderObservation(); break;
+        case 'LEAVE': container.innerHTML = renderPlaceholder('Leave Planner', 'Manage team leaves'); break;
+        case 'DASHBOARD': container.innerHTML = renderPlaceholder('Operation Dashboard', 'Performance data visualisation'); break;
     }
 }
 
@@ -331,7 +404,10 @@ window.setNewPassword = async function () {
             localStorage.setItem('opsPortalUser', tempEmpId);
             localStorage.setItem('opsPortalUserName', result.name);
             localStorage.setItem('opsPortalUserGroup', result.group || 'N/A');
-            updateState({ module: 'HOME', isAuthenticated: true }, false);
+            appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+            history.replaceState({ ...getDefaultState('HOME'), isHomeBase: true }, '', '');
+            history.pushState(getDefaultState('HOME'), '', '');
+            renderApp();
         } else {
             msg.innerHTML = '<span style="color: #ef4444;">Failed to save password.</span>';
         }
@@ -365,7 +441,10 @@ window.verifyPassword = async function () {
             localStorage.setItem('opsPortalUser', tempEmpId);
             localStorage.setItem('opsPortalUserName', result.name);
             localStorage.setItem('opsPortalUserGroup', result.group || 'N/A');
-            updateState({ module: 'HOME', isAuthenticated: true }, false);
+            appState = { ...getDefaultState('HOME'), isAuthenticated: true };
+            history.replaceState({ ...getDefaultState('HOME'), isHomeBase: true }, '', '');
+            history.pushState(getDefaultState('HOME'), '', '');
+            renderApp();
         } else {
             msg.innerHTML = `<span style="color: #ef4444;">${result.message}</span>`;
             document.getElementById('empPwdInput').value = '';
@@ -395,13 +474,11 @@ window.logoutUser = function () {
     localStorage.removeItem('opsPortalUserName');
     localStorage.removeItem('opsPortalUserGroup');
     tempEmpId = "";
-    updateState({
-        module: 'LOGIN',
-        isAuthenticated: false,
-        protectionArea: null,
-        protectionEquip: null,
-        electricalUnit: null
-    }, false);
+
+    appState = { ...getDefaultState('LOGIN'), isAuthenticated: false };
+    history.replaceState(getDefaultState('LOGIN'), '', '');
+    history.pushState(getDefaultState('LOGIN'), '', '');
+    renderApp();
 };
 
 // ------------------------------ ELECTRICAL ---------------------------------
